@@ -141,7 +141,7 @@ app.post('/api/ai/chat', auth, aiLimiter, async (req,res) => {
       message.slice(0, 500),
       '',
       'The chat interface, API connection, sign-in, and daily usage tracking are being tested. Live AI answers are disabled in free demo mode.'
-    ].join('\\n');
+    ].join('\n');
     await pool.query('INSERT INTO usage_events(user_id,tool) VALUES($1,$2)', [req.user.id,tool]);
     return res.json({ reply, demo:true });
   }
