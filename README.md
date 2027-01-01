@@ -1,36 +1,46 @@
 # Webora AI Platform
 
-A responsive React + Vite starter for Webora, an AI tools workspace with a free tier and planned premium features.
+Responsive React + Vite frontend and Express/PostgreSQL API for a Free/Pro AI workspace.
 
-## Run locally
+## Services
+- Frontend: https://webora-ai.onrender.com
+- API: https://webora-api-uxsi.onrender.com
+- API health: https://webora-api-uxsi.onrender.com/health
 
+## Frontend
 ```bash
 npm install
 npm run dev
 ```
+Set `VITE_API_URL` to the API base URL at build time.
 
-## Build
-
+## API
 ```bash
-npm run build
+cd api
+npm install
+npm start
 ```
 
-## Current prototype
+Required server environment:
+- `DATABASE_URL`: Render Postgres internal database URL
+- `JWT_SECRET`: private random signing secret (32+ bytes)
 
-- Responsive workspace navigation
-- Overview dashboard
-- AI tool catalogue with search
-- Free and planned Pro pricing page
-- Basic settings placeholder
+Optional integrations:
+- `OPENAI_API_KEY`: server-side AI provider key
+- `OPENAI_MODEL`: defaults to `gpt-4.1-mini`
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin once, if the email is not already registered
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `WEBORA_PRO_PRICE_PAISE`: enables INR Pro checkout after a verified merchant account is configured
+- `CORS_ORIGIN`: allowed frontend origin
 
-## Important
+Never put private keys in frontend variables, source control, or chat. Configure them in the Render API service Environment page.
 
-This is a frontend prototype. Authentication, database-backed customer accounts, admin permissions, AI provider integrations, usage metering, subscriptions, and payment processing are not connected yet. Pro pricing and checkout are intentionally inactive until pricing, payment provider, and compliance details are confirmed.
+## Implemented
+- Customer registration and login with bcrypt password hashes and signed bearer tokens
+- PostgreSQL user and usage tables
+- Role-protected admin overview API
+- Authenticated AI chat and Writing Assistant API routes with daily limits
+- Razorpay order creation and server-side signature verification scaffold
+- Responsive login, registration, customer dashboard, AI workspace, plans and admin UI
 
-## Suggested next implementation phase
-
-1. Add authentication and role-based access (customer/admin).
-2. Add database models for users, plans, usage, and tool history.
-3. Connect selected AI providers through secure server-side API routes.
-4. Add admin controls and usage limits.
-5. Integrate subscription billing after plan prices and provider are selected.
+## Activation still required
+The Render API service must have `DATABASE_URL` set to the internal URL shown by the Webora Postgres dashboard. AI requests require an AI provider key. Payments require an adult/authorized business owner's verified merchant account and private Razorpay credentials. Until those values are configured, these integrations intentionally remain unavailable. The Free Render Postgres database is scheduled to expire on 31 January 2027; move to a durable database plan before relying on it for production.
