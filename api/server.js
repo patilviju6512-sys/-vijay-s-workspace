@@ -125,13 +125,27 @@ app.get('/api/admin/overview', auth, adminOnly, async (_req,res) => {
 
 const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 app.post('/api/ai/chat', auth, aiLimiter, async (req,res) => {
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error:'AI service is not configured yet. Add OPENAI_API_KEY in the Render API environment.' });
   const message = String(req.body.message || '').trim();
   const tool = String(req.body.tool || 'AI Chat').slice(0,60);
   if (!message || message.length > 6000) return res.status(400).json({ error:'Message must be between 1 and 6000 characters.' });
   const used = await pool.query("SELECT COUNT(*)::int AS n FROM usage_events WHERE user_id=$1 AND created_at >= date_trunc('day', NOW())", [req.user.id]);
   const dailyLimit = req.user.plan === 'pro' ? 500 : 20;
   if (used.rows[0].n >= dailyLimit) return res.status(429).json({ error:'Daily free usage limit reached. Please try again tomorrow.' });
+
+  // Free demo mode: exercises the authenticated chat route without calling a paid AI API.
+  if (process.env.DEMO_MODE === 'true' || !process.env.OPENAI_API_KEY) {
+    const reply = [
+      'DEMO MODE — This is a sample response, not a live AI-generated answer.',
+      '',
+      'Your message was received by Webora:',
+      message.slice(0, 500),
+      '',
+      'The chat interface, API connection, sign-in, and daily usage tracking are being tested. Live AI answers are disabled in free demo mode.'
+    ].join('\\n');
+    await pool.query('INSERT INTO usage_events(user_id,tool) VALUES($1,$2)', [req.user.id,tool]);
+    return res.json({ reply, demo:true });
+  }
+
   const system = tool === 'Writing Assistant'
     ? 'You are Webora Writing Assistant. Help create clear, original, useful writing. Ask for missing context when necessary.'
     : 'You are Webora AI, a helpful and accurate assistant. Be clear, safe, and concise.';
